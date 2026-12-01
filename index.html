@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Новогодние предсказания — Колесо Фортуны</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+.card{max-width:420px;margin:0 auto;background:#fff;padding:18px;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.08);text-align:center}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.bdg{padding:5px 10px;border-radius:99px;font-size:12px;font-weight:bold;background:#dcfce7;color:#166534}
+.utag{padding:5px 10px;border-radius:99px;font-size:12px;font-weight:bold;background:#e0e7ff;color:#3730a3;cursor:pointer;border:none}
+.row{display:flex;gap:6px;margin-bottom:14px}
+input{flex:1;padding:12px;border:1px solid #9ca3af;border-radius:10px;font-size:16px;min-width:0;width:100%}
+button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-action:manipulation}
+.b1{padding:12px 18px;background:#4f46e5;color:#fff;font-size:18px}
+.b2{padding:12px;background:#f3f4f6;color:#111;border:1px solid #d1d5db;font-size:13px}
+.wb{position:relative;width:280px;height:280px;margin:8px auto;display:flex;align-items:center;justify-content:center}
+.pt{position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #ef4444;z-index:10}
+#rt{width:280px;height:280px;border-radius:50%;border:3px solid #9ca3af;background:#e5e7eb;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#rt svg{width:100%;height:100%;display:block}
+.ph{color:#374151;font-size:15px;font-weight:bold;padding:20px}
+.bs{margin-top:14px;padding:15px;width:100%;font-size:18px;background:#16a34a;color:#fff}
+.bs:disabled{background:#9ca3af}
+.bc{margin-top:10px;padding:12px;width:100%;font-size:14px;background:#0284c7;color:#fff}
+#res{margin-top:12px;font-size:18px;font-weight:bold;min-height:28px;color:#111827}
+#inf{margin-top:4px;font-size:13px;color:#6b7280}
+.be{margin-top:6px;padding:14px;width:100%;font-size:17px;background:#4f46e5;color:#fff}
+.bk{margin-top:8px;padding:10px;width:100%;font-size:13px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db}
+.lbar{display:flex;gap:8px;margin-top:12px}
+.lbtn{flex:1;padding:9px;font-size:13px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db}
+.lbtn.act{background:#e0e7ff;color:#3730a3;border-color:#818cf8}
+#cf{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+</style></head><body>
+<canvas id="cf"></canvas>
+<div id="auth" class="card">
+  <h2 id="aTitle" style="margin:4px 0 14px;font-size:20px">Новогодние предсказания</h2>
+  <button id="loginBtn" class="be" type="button" onclick="login()">Войти</button>
+  <button id="orgBtn" class="bk" type="button" onclick="skip()">Войти как администратор (по паролю)</button>
+  <div class="lbar">
+    <button type="button" class="lbtn l-ru act" onclick="setLang('ru')">Русский</button>
+    <button type="button" class="lbtn l-de" onclick="setLang('de')">Deutsch</button>
+  </div>
+</div>
+<div id="app" class="card" style="display:none">
+  <div class="top"><div id="bdg" class="bdg">Подключение...</div><button id="uTag" class="utag" type="button" onclick="logout()">Участник ✎</button></div>
+  <div id="orgRow" class="row" style="display:none"><input id="inp" type="text" autocomplete="off" placeholder="Добавить предсказание..." onkeydown="if(event.key==='Enter')act('add')"><button class="b1" type="button" onclick="act('add')">+</button><button id="clrBtn" class="b2" type="button" onclick="act('clear')">Очистить</button></div>
+  <div class="wb"><div class="pt"></div><div id="rt"><div class="ph">Добавьте предсказания сверху</div></div></div>
+  <button id="sBtn" class="bs" type="button" onclick="act('spin')">Крутить</button>
+  <button id="cBtn" class="bc" type="button" onclick="copyLink()">Скопировать ссылку с предсказаниями</button>
+  <div id="res"></div><div id="inf">Предсказаний на колесе: 0</div>
+  <div class="lbar">
+    <button type="button" class="lbtn l-ru act" onclick="setLang('ru')">Русский</button>
+    <button type="button" class="lbtn l-de" onclick="setLang('de')">Deutsch</button>
+  </div>
+</div>
+<script>
+var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",lastWin:"",ts:0},tm=null,es=null,pollTm=null,cfTm=null,lastId="",uid=Math.random().toString(36).slice(2,9),room="wheel_ny_"+((location.hostname||"local")+(location.pathname||"")).replace(/[^a-zA-Z0-9]/g,"_"),isOrg=false,ORG_PASS="228reg",lang="ru",netState="wait";
+var TR={
+  ru:{
+    docTitle:"Новогодние предсказания — Колесо Фортуны",
+    title:"Новогодние предсказания",
+    login:"Войти",
+    org:"Войти как администратор (по паролю)",
+    orgPrompt:"Введите пароль администратора:",
+    wrongPass:"Неверный пароль!",
+    orgTag:"Администратор",
+    youTag:"Участник",
+    addPh:"Добавить предсказание...",
+    clear:"Очистить",
+    spin:"Крутить",
+    spinning:"Крутится...",
+    copy:"Скопировать ссылку с предсказаниями",
+    copied:"Ссылка скопирована!",
+    copyPrompt:"Скопируйте ссылку:",
+    addTop:"Добавьте предсказания сверху",
+    waitOrg:"Ожидаем предсказания от администратора",
+    won:"Ваше предсказание: ",
+    avail:function(v){return "Предсказаний на колесе: "+v},
+    netWait:"Подключение...",
+    netOk:"Онлайн • Общее",
+    netOff:"Локально • Без сети"
+  },
+  de:{
+    docTitle:"Neujahrsvorhersagen — Glücksrad",
+    title:"Neujahrsvorhersagen",
+    login:"Anmelden",
+    org:"Als Administrator anmelden (mit Passwort)",
+    orgPrompt:"Administrator-Passwort eingeben:",
+    wrongPass:"Falsches Passwort!",
+    orgTag:"Administrator",
+    youTag:"Teilnehmer",
+    addPh:"Vorhersage hinzufügen...",
+    clear:"Leeren",
+    spin:"Drehen",
+    spinning:"Dreht sich...",
+    copy:"Link mit Vorhersagen kopieren",
+    copied:"Link kopiert!",
+    copyPrompt:"Link kopieren:",
+    addTop:"Oben Vorhersagen hinzufügen",
+    waitOrg:"Warten auf Vorhersagen vom Administrator",
+    won:"Ihre Vorhersage: ",
+    avail:function(v){return "Vorhersagen auf dem Rad: "+v},
+    netWait:"Verbinden...",
+    netOk:"Online • Gemeinsam",
+    netOff:"Lokal • Offline"
+  }
+};
+function visList(all){return all.slice()}
+function enc(l){try{return btoa(unescape(encodeURIComponent(JSON.stringify(l)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
+function dec(){try{var q=location.search,i=q.indexOf("d=");if(i===-1){q=location.hash;i=q.indexOf("d=")}if(i===-1)return null;var s=q.slice(i+2),a=s.indexOf("&"),r=a===-1?s:s.slice(0,a);if(!r)return null;var b=r.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4!==0)b+="=";var ar=JSON.parse(decodeURIComponent(escape(atob(b))));if(Array.isArray(ar))return ar}catch(e){}return null}
+function fullUrl(){var b=(location.origin&&location.origin!=="null"?location.origin:"")+location.pathname;return st.items.length?b+"?d="+enc(st.items):b}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function applyLang(){
+  var t=TR[lang];
+  document.documentElement.lang=lang;
+  document.title=t.docTitle;
+  document.getElementById("aTitle").textContent=t.title;
+  document.getElementById("loginBtn").textContent=t.login;
+  document.getElementById("orgBtn").textContent=t.org;
+  document.getElementById("inp").placeholder=t.addPh;
+  document.getElementById("clrBtn").textContent=t.clear;
+  document.getElementById("sBtn").textContent=t.spin;
+  document.getElementById("cBtn").textContent=t.copy;
+  document.getElementById("uTag").textContent=(isOrg?t.orgTag:t.youTag)+" ✎";
+  var rbs=document.querySelectorAll(".l-ru"),dbs=document.querySelectorAll(".l-de");
+  for(var i=0;i<rbs.length;i++)rbs[i].classList.toggle("act",lang==="ru");
+  for(var j=0;j<dbs.length;j++)dbs[j].classList.toggle("act",lang==="de");
+  if(!st.lastWin&&st.res){
+    var m=st.res.match(/:\s*(.+)$/);if(m)st.lastWin=m[1];
+  }
+  if(st.lastWin)st.res=t.won+st.lastWin;
+  document.getElementById("res").textContent=tm?t.spinning:(st.res||"");
+  refreshBdg();
+  if(!tm)render();
+}
+function setLang(l){if(lang===l)return;lang=l;applyLang()}
+function refreshBdg(){
+  var b=document.getElementById("bdg"),t=TR[lang];if(!b)return;
+  var ok=(netState==="ok");
+  b.textContent=ok?t.netOk:(netState==="off"?t.netOff:t.netWait);
+  b.style.background=ok?"#dcfce7":"#fef3c7";
+  b.style.color=ok?"#166534":"#92400e";
+}
+function setNet(s){netState=s;refreshBdg()}
+
+function boom(){
+  var cv=document.getElementById("cf");if(!cv)return;
+  if(cfTm)cancelAnimationFrame(cfTm);
+  var cx=cv.getContext("2d"),W=cv.width=window.innerWidth,H=cv.height=window.innerHeight,ps=[];
+  for(var i=0;i<90;i++){
+    ps.push({x:W/2+(Math.random()-0.5)*160,y:H*0.38,vx:(Math.random()-0.5)*14,vy:-Math.random()*11-3,sz:Math.random()*7+5,c:COLS[i%COLS.length],r:Math.random()*360,vr:(Math.random()-0.5)*14});
+  }
+  var t0=Date.now();
+  function frame(){
+    cx.clearRect(0,0,W,H);
+    var el=Date.now()-t0;
+    for(var i=0;i<ps.length;i++){
+      var p=ps[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.32;p.vx*=0.99;p.r+=p.vr;
+      cx.save();cx.translate(p.x,p.y);cx.rotate(p.r*Math.PI/180);cx.fillStyle=p.c;cx.fillRect(-p.sz/2,-p.sz/2,p.sz,p.sz*0.6);cx.restore();
+    }
+    if(el<2600){cfTm=requestAnimationFrame(frame)}else{cx.clearRect(0,0,W,H);cfTm=null}
+  }
+  frame();
+}
+function draw(v,d){
+  var t=TR[lang],rt=document.getElementById("rt");rt.style.webkitTransform="rotate("+d+"deg)";rt.style.transform="rotate("+d+"deg)";
+  document.getElementById("inf").textContent=t.avail(v.length);
+  try{if(history.replaceState&&location.protocol!=="file:")history.replaceState(null,"",fullUrl())}catch(e){}
+  if(!v.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">'+(isOrg?t.addTop:t.waitOrg)+'</div>';return}
+  rt.style.border="3px solid #fff";rt.style.background="#fff";
+  var n=v.length,p=['<svg viewBox="-140 -140 280 280" xmlns="http://w3.org">'];
+  if(n===1){p.push('<circle cx="0" cy="0" r="140" fill="#f87171"/><text x="0" y="-50" text-anchor="middle" fill="#111" font-size="15" font-weight="bold">'+esc(String(v[0]).slice(0,22))+'</text>')}
+  else{var sd=360/n;for(var i=0;i<n;i++){var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180,x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2),x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2),la=sd>180?1:0,md=(i*sd+sd/2-90).toFixed(2),cur=String(v[i]),lb=cur.length>15?cur.slice(0,15)+"…":cur;p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+COLS[i%COLS.length]+'" stroke="#fff" stroke-width="2"/><text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="12" font-weight="bold">'+esc(lb)+'</text>')}}
+  p.push('<circle cx="0" cy="0" r="18" fill="#fff" stroke="#111" stroke-width="2"/></svg>');rt.innerHTML=p.join("")
+}
+function render(){draw(visList(st.items),st.deg)}
+function login(){isOrg=false;openApp()}
+function skip(){var t=TR[lang],p=prompt(t.orgPrompt);if(p===null)return;if(p.trim()!==ORG_PASS){alert(t.wrongPass);return}isOrg=true;openApp()}
+function logout(){if(tm)return;isOrg=false;document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block"}
+function openApp(){
+  var t=TR[lang];
+  document.getElementById("auth").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("uTag").textContent=(isOrg?t.orgTag:t.youTag)+" ✎";
+  document.getElementById("orgRow").style.display=isOrg?"flex":"none";
+  if(es&&es.readyState===1)setNet("ok");
+  render();
+}
+function handleMsg(raw){
+  try{
+    var o=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!o||!o.message)return;
+    if(o.id)lastId=o.id;
+    var m=JSON.parse(o.message);if(!m||m.uid===uid)return;
+    if(m.t==="ask"&&st.items.length){push({t:"sync",st:st})}
+    else if(m.t==="sync"&&m.st&&(m.st.ts||0)>=st.ts){st=m.st;if(st.lastWin)st.res=TR[lang].won+st.lastWin;document.getElementById("res").textContent=st.res||"";if(!tm)render()}
+    else if(m.t==="spin"){st.items=m.items||[];anim(m.vb||[],m.sD||0,m.tD||0,m.win||"",false)}
+  }catch(e){}
+}
+function push(pl){
+  pl.uid=uid;pl.ts=Date.now();
+  fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(pl)})
+    .then(function(r){if(r.ok)setNet("ok")})
+    .catch(function(){setNet("off")});
+}
+function anim(vb,sD,tD,win,isMine){
+  if(tm)clearInterval(tm);var rt=document.getElementById("rt"),b=document.getElementById("sBtn");b.disabled=true;document.getElementById("res").textContent=TR[lang].spinning;draw(vb,sD);var t0=Date.now();
+  tm=setInterval(function(){var t=Math.min((Date.now()-t0)/3000,1),c=sD+(tD-sD)*(1-Math.pow(1-t,3));rt.style.webkitTransform="rotate("+c+"deg)";rt.style.transform="rotate("+c+"deg)";if(t>=1){clearInterval(tm);tm=null;b.disabled=false;st.deg=tD%360;st.lastWin=win;st.res=TR[lang].won+win;st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();if(isMine)push({t:"sync",st:st});setTimeout(function(){if(!tm)render()},1200)}},16)
+}
+function act(c){
+  if(tm)return;
+  if(c==="add"){
+    if(!isOrg)return;
+    var i=document.getElementById("inp"),v=i.value.trim();
+    if(!v)return;i.value="";st.items.push(v);st.deg=0;st.res="";st.lastWin="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
+  }else if(c==="clear"){
+    if(!isOrg)return;
+    st.items=[];st.deg=0;st.res="";st.lastWin="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
+  }else if(c==="spin"){
+    var vis=visList(st.items);if(!vis.length)return;
+    if(vis.length===1){
+      var l=String(vis[0]),ri=st.items.indexOf(l);if(ri!==-1)st.items.splice(ri,1);
+      st.deg=0;st.lastWin=l;st.res=TR[lang].won+l;st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();render();push({t:"sync",st:st});return;
+    }
+    var wi=Math.floor(Math.random()*vis.length),win=vis[wi],sd=360/vis.length;
+    var targetAngle=360-(wi*sd+sd/2),curMod=((st.deg%360)+360)%360;
+    var delta=(targetAngle-curMod+360)%360,tD=st.deg+360*(5+Math.floor(Math.random()*3))+delta;
+    var sD=st.deg,idx=st.items.indexOf(win);if(idx!==-1)st.items.splice(idx,1);
+    push({t:"spin",vb:vis,sD:sD,tD:tD,win:win,items:st.items});
+    anim(vis,sD,tD,win,true);
+  }
+}
+function startPoll(){
+  if(pollTm)return;
+  function step(){
+    var q=lastId?("since="+encodeURIComponent(lastId)):"since=10m";
+    fetch("https://ntfy.sh"+room+"/json?poll=1&"+q)
+      .then(function(r){
+        if(!r.ok)throw new Error("bad");
+        setNet("ok");
+        return r.text();
+      })
+      .then(function(txt){
+        if(!txt)return;
+        var lines=txt.trim().split("\n");
+        for(var i=0;i<lines.length;i++)handleMsg(lines[i]);
+      })
+      .catch(function(){setNet("off")});
+  }
+  step();
+  pollTm=setInterval(step,2500);
+}
+function listen(){
+  if(typeof EventSource!=="undefined"){
+    try{
+      es=new EventSource("https://ntfy.sh"+room+"/sse?since=10m");
+      es.onopen=function(){setNet("ok")};
+      es.onerror=function(){
+        if(es){try{es.close()}catch(e){}es=null}
+        startPoll();
+      };
+      es.onmessage=function(ev){
+        setNet("ok");
+        handleMsg(ev.data);
+      };
+    }catch(e){startPoll()}
+  }else{startPoll()}
+  setTimeout(function(){
+    if(!es||es.readyState!==1)startPoll();
+  },2000);
+  if(!st.items.length)setTimeout(function(){push({t:"ask"})},600);
+}
+function copyLink(){
+  var u=fullUrl(),t=TR[lang];
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){alert(t.copied)}).catch(function(){fallbackCopy(u)})}
+  else{fallbackCopy(u)}
+}
+function fallbackCopy(u){
+  var t=TR[lang],ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");alert(t.copied)}catch(e){prompt(t.copyPrompt,u)}
+  document.body.removeChild(ta);
+}
+try{localStorage.removeItem("w_me");localStorage.removeItem("w_org")}catch(e){}
+var uIt=dec();if(uIt!==null){st.items=uIt;st.ts=Date.now()}
+listen();if(uIt!==null&&uIt.length)push({t:"sync",st:st});
+</script></body></html>
